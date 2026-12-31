@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 import cv2
 import numpy as np
@@ -11,7 +11,9 @@ model = YOLO("best.pt")
 async def predict(file: UploadFile = File(...)):
     contents = await file.read()
     nparr = np.frombuffer(contents,np.uint8)
-    img = cv2.imdecode(nparr,cv2.IMREAD_COLOR)
+    img = cv2.imdecode(nparr,cv2.IMREAD_COLOR) if contents else None
+    if img is None:
+        raise HTTPException(status_code=400, detail="That file is not an image I can read.")
     results = model(img)
     detections = []
     for r in results:
